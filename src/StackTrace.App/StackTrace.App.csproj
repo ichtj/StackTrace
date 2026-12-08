@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>StackTrace</AssemblyName>
+    <RootNamespace>StackTrace.Desktop</RootNamespace>
+    <DefaultItemExcludes>$(DefaultItemExcludes);artifacts/**</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <Using Include="System.IO" />
+    <ProjectReference Include="../StackTrace.Core/StackTrace.Core.csproj">
+      <AdditionalProperties Condition="'$(PublishProfile)' == 'Portable'">DebugType=embedded</AdditionalProperties>
+    </ProjectReference>
+    <PackageReference Include="System.IO.Ports" Version="10.0.0" />
+    <InternalsVisibleTo Include="StackTrace.Smoke" />
+    <None Include="../../README.md" Link="README.md" CopyToPublishDirectory="PreserveNewest" Condition="'$(PublishProfile)' != 'Portable'" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(AdbToolsDirectory)' != ''">
+    <AdbPayload Include="adb.exe;AdbWinApi.dll;AdbWinUsbApi.dll;NOTICE.txt" />
+    <AdbPayload Include="libwinpthread-1.dll" Condition="Exists('$(AdbToolsDirectory)/libwinpthread-1.dll')" />
+    <EmbeddedResource Include="@(AdbPayload->'$(AdbToolsDirectory)/%(Identity)')" LogicalName="StackTrace.Adb.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <Target Name="CheckPortableAdb" BeforeTargets="PrepareForBuild" Condition="'$(PublishProfile)' == 'Portable'">
+    <Error Condition="'$(AdbToolsDirectory)' == ''" Text="Set AdbToolsDirectory to a Windows Platform-Tools directory when publishing Portable." />
+    <Error Condition="!Exists('$(AdbToolsDirectory)/%(AdbPayload.Identity)')" Text="Missing bundled ADB file: %(AdbPayload.Identity)." />
+  </Target>
+</Project>
